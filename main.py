@@ -4,7 +4,7 @@ app = Flask(__name__)
 
 @app.route("/")
 def home():
-    return jsonify({"message": "Hello from Flask --------deploy from.....DEV...v5....."})
+    return jsonify({"message": "Hello from Flask --------deploy from.....DEV...v1....."})
 
 # Only needed for local debugging; Azure will use a startup command
 if __name__ == "__main__":

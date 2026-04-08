@@ -1,0 +1,149 @@
+trigger:
+  branches:
+    include:
+      - development
+      - qa
+      - main
+
+variables:
+  vmImageName: 'ubuntu-latest'
+  projectRoot: $(System.DefaultWorkingDirectory)
+  pythonVersion: '3.10'
+  SkipSonar: 'true'
+
+stages:
+
+# -------------------
+# Development Stage
+# -------------------
+- stage: Development
+  displayName: 'Development Stage'
+  condition: eq(variables['Build.SourceBranchName'], 'development')
+  jobs:
+    - job: DevBuild
+      displayName: 'Build and Deploy to Dev'
+      pool:
+        vmImage: $(vmImageName)
+      steps:
+      #   - task: SnykSecurityScan@1
+      #     inputs:
+      #       serviceConnectionEndpoint: 'Synk Service Connection'
+      #       testType: 'code'
+      #       failOnIssues: true
+      #       projectName: 'BPDevOps'
+      #       organization: 'bluepondai'
+        - task: UsePythonVersion@0
+          inputs:
+            versionSpec: '$(pythonVersion)'
+          displayName: 'Use Python $(pythonVersion)'
+
+        - script: |
+            python -m venv venv
+            source venv/bin/activate
+            python -m pip install --upgrade pip
+            pip install -r requirements.txt
+          displayName: 'Install dependencies'
+
+        - task: ArchiveFiles@2
+          inputs:
+            rootFolderOrFile: '$(projectRoot)'
+            includeRootFolder: false
+            archiveType: zip
+            archiveFile: $(Build.ArtifactStagingDirectory)/dev-$(Build.BuildId).zip
+            replaceExistingArchive: true
+          displayName: 'Archive Application'
+
+        - publish: $(Build.ArtifactStagingDirectory)/dev-$(Build.BuildId).zip
+          artifact: dev-artifact
+          displayName: 'Publish Dev Artifact'
+
+        - script: |
+            echo "Deploying to Development environment..."
+            unzip $(Build.ArtifactStagingDirectory)/dev-$(Build.BuildId).zip -d ./dev_release/
+          displayName: 'Deploy to Dev (Simulated)'
+
+# -------------------
+# QA Stage
+# -------------------
+- stage: QA
+  displayName: 'QA Stage'
+  condition: eq(variables['Build.SourceBranchName'], 'qa')
+  jobs:
+    - job: QABuildDeploy
+      displayName: 'Build and Deploy to QA'
+      pool:
+        vmImage: $(vmImageName)
+      steps:
+        - task: UsePythonVersion@0
+          inputs:
+            versionSpec: '$(pythonVersion)'
+          displayName: 'Use Python $(pythonVersion)'
+
+        - script: |
+            python -m venv venv
+            source venv/bin/activate
+            python -m pip install --upgrade pip
+            pip install -r requirements.txt
+          displayName: 'Install dependencies'
+
+        - task: ArchiveFiles@2
+          inputs:
+            rootFolderOrFile: '$(projectRoot)'
+            includeRootFolder: false
+            archiveType: zip
+            archiveFile: $(Build.ArtifactStagingDirectory)/qa-$(Build.BuildId).zip
+            replaceExistingArchive: true
+          displayName: 'Archive Application'
+
+        - publish: $(Build.ArtifactStagingDirectory)/qa-$(Build.BuildId).zip
+          artifact: qa-artifact
+          displayName: 'Publish QA Artifact'
+
+        - script: |
+            echo "Deploying to QA environment..."
+            unzip $(Build.ArtifactStagingDirectory)/qa-$(Build.BuildId).zip -d ./qa_release/
+          displayName: 'Deploy to QA (Simulated)'
+
+# -------------------
+# Production Stage
+# -------------------
+- stage: Production
+  displayName: 'Production Stage'
+  condition: eq(variables['Build.SourceBranchName'], 'main')
+  jobs:
+    - job: ProdBuildDeploy
+      displayName: 'Build and Deploy to Production'
+      pool:
+        vmImage: $(vmImageName)
+      steps:
+        - task: UsePythonVersion@0
+          inputs:
+            versionSpec: '$(pythonVersion)'
+          displayName: 'Use Python $(pythonVersion)'
+
+        - script: |
+            python -m venv venv
+            source venv/bin/activate
+            python -m pip install --upgrade pip
+            pip install -r requirements.txt
+          displayName: 'Install dependencies'
+
+        - task: ArchiveFiles@2
+          inputs:
+            rootFolderOrFile: '$(projectRoot)'
+            includeRootFolder: false
+            archiveType: zip
+            archiveFile: $(Build.ArtifactStagingDirectory)/prod-$(Build.BuildId).zip
+            replaceExistingArchive: true
+          displayName: 'Archive Application'
+
+        - publish: $(Build.ArtifactStagingDirectory)/prod-$(Build.BuildId).zip
+          artifact: prod-artifact
+          displayName: 'Publish Prod Artifact'
+
+        - script: |
+            echo "Deploying to Production environment..."
+            unzip $(Build.ArtifactStagingDirectory)/prod-$(Build.BuildId).zip -d ./prod_release/
+          displayName: 'Deploy to Production (Simulated)'
+
+
